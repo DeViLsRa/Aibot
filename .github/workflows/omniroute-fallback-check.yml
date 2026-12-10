@@ -1,0 +1,34 @@
+name: OmniRoute isolated fallback check
+on:
+  push:
+    branches: [skills-cloud-setup]
+    paths: ['.github/workflows/omniroute-fallback-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upstream-fallback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      HUSKY: '0'
+      DISABLE_TELEMETRY: '1'
+      DO_NOT_TRACK: '1'
+      DISABLE_SQLITE_AUTO_BACKUP: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: cheaper-inference/OmniRoute
+          ref: release/v3.8.55
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - name: Record upstream version
+        run: git rev-parse HEAD
+      - name: Install test dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test real combo engine with stub upstreams
+        run: |
+          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=1 tests/unit/combo-strategy-fallbacks.test.ts tests/unit/combo-breaker-429.test.ts tests/unit/repro-combo-persisted-cooldown-preskip.test.ts
