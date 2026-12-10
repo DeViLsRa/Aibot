@@ -1,0 +1,5 @@
+{
+  "name": "Aibot Skills",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "postCreateCommand": "bash scripts/install-agent-skills.sh"
+}
