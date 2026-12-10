@@ -1,0 +1,34 @@
+name: Install and verify agent skills
+on:
+  push:
+    branches: [skills-cloud-setup]
+    paths:
+      - '.github/workflows/skills-install.yml'
+      - 'scripts/install-agent-skills.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install and verify all five skills
+        run: bash scripts/install-agent-skills.sh
+      - name: Save installed skill bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installed-agent-skills
+          path: |
+            .agents/skills/
+            skills-lock.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
