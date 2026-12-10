@@ -42,7 +42,7 @@ else fail "Claude-Mem not reachable; start with bash scripts/run-cloud-service.s
 venv="$root/headroom-mcp"
 headroom_ok=0
 if [ ! -x "$venv/bin/headroom" ]; then
-  if ! python3 -c 'import ensurepip' >/dev/null 2>&1; then
+  if ! python3 -m venv "$venv"; then
     report "INSTALL: python3-venv"
     if [ "$(id -u)" -eq 0 ]; then elevate=(); else elevate=(sudo -n); fi
     if ! "${elevate[@]}" apt-get update || ! "${elevate[@]}" apt-get install -y --no-install-recommends python3-venv; then
