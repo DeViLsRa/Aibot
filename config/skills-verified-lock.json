@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "claude-automation-recommender": {
+      "commit": "4e594c24ccc40b701c7e2966896132f353cb8503",
+      "computedHash": "2b9bb52772489edf6b2d5ee8b50051267b2e3bd92534c7059a4be97e8cd84294",
+      "skillPath": "plugins/claude-code-setup/skills/claude-automation-recommender/SKILL.md",
+      "source": "anthropics/claude-plugins-official",
+      "sourceType": "github"
+    },
+    "headroom": {
+      "commit": "af9f752c802aa9f249aa5be89e10f3f6bccb5623",
+      "computedHash": "a8eaac845279b8e3c094d2cd905fe39aed92d492db2dd0c0f23528bf733c725f",
+      "skillPath": "skills/headroom/SKILL.md",
+      "source": "headroomlabs-ai/headroom",
+      "sourceType": "github"
+    },
+    "mem-setup": {
+      "commit": "19472b6abfe79a308849ae102cc9cfa4d8c25eb5",
+      "computedHash": "5fe98a67c949f293b40129f37a8b0b9ba47493f8f989ba9f8194df520f2a5129",
+      "skillPath": "cowork/skills/mem-setup/SKILL.md",
+      "source": "thedotmack/claude-mem",
+      "sourceType": "github"
+    },
+    "omni-mcp": {
+      "commit": "e3f9f1e4962d205386a9b12662cf55dc34aed764",
+      "computedHash": "ee755516a43bb59aca66347eb1d5cbcb3d70ac426c12ccb9f8d956f2829ef320",
+      "skillPath": "skills/omni-mcp/SKILL.md",
+      "source": "cheaper-inference/OmniRoute",
+      "sourceType": "github"
+    },
+    "task-observer": {
+      "commit": "407f62489d7553c67e7579c4f16ecd20f05371c2",
+      "computedHash": "ee10882c850ccd8d61877eebd428736b4f94c93e94a23a2de51e505b15573fcb",
+      "skillPath": "skills/task-observer/SKILL.md",
+      "source": "rebelytics/one-skill-to-rule-them-all",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
