@@ -19,6 +19,9 @@ export npm_config_python="$(command -v python3)"
 export CC="$(command -v gcc)" CXX="$(command -v g++)"
 printf 'Build tools: '; "$CXX" --version | head -n 1
 npm install --prefix "$root" --ignore-scripts --include=optional omniroute@3.8.55 claude-mem@17.3.2 bun@1.3.12
+# Bun requires its own postinstall even when other package lifecycle scripts are disabled.
+node "$root/node_modules/bun/install.js"
+"$root/node_modules/.bin/bun" --version
 if ! npm install --prefix "$root/node_modules/claude-mem/plugin" --omit=dev --foreground-scripts; then
   echo 'Claude-Mem native dependency build failed; diagnostic excerpt:' >&2
   log=$(ls -t "$HOME"/.npm/_logs/*debug* 2>/dev/null | head -n 1 || true)
