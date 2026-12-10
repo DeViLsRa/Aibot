@@ -14,6 +14,10 @@ root = Path(os.environ.get("AIBOT_RUNTIME_DIR", str(Path.home() / ".local/share/
 codex = root / "codex-cli/node_modules/.bin/codex"
 if not codex.is_file():
     sys.exit("PENDING: Codex CLI not found")
+# A stopped Codespace must be recovered before asking for credentials.
+workspace = Path(__file__).resolve().parent.parent
+if subprocess.run(["bash", str(workspace / "scripts/resume-local-runtime.sh")], cwd=workspace).returncode:
+    sys.exit("PENDING: local runtime not ready; no key or inference requested")
 key = getpass.getpass("OmniRoute API key: ").strip()
 if not key:
     sys.exit("PENDING: empty key")
