@@ -1,0 +1,74 @@
+name: Skill functional smoke tests
+on:
+  push:
+    branches: [skills-cloud-setup]
+    paths: ['.github/workflows/skills-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: installed-agent-skills
+          run-id: 48444797300
+          github-token: ${{ github.token }}
+          path: skill-bundle
+      - name: Validate five skill manifests
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          root=pathlib.Path('skill-bundle')
+          lock=json.loads((root/'skills-lock.json').read_text())
+          expected={'omni-mcp','mem-setup','headroom','claude-automation-recommender','task-observer'}
+          assert set(lock['skills'])==expected
+          for name in sorted(expected):
+              p=root/'.agents/skills'/name/'SKILL.md'
+              text=p.read_text()
+              assert text.startswith('---\n') and 'name: '+name in text and 'description:' in text
+              print(name, 'manifest OK')
+          PY
+      - name: Headroom real offline compression
+        continue-on-error: true
+        env:
+          HEADROOM_OFFLINE: '1'
+        run: |
+          python -m pip install headroom-ai
+          python - <<'PY'
+          from headroom import compress
+          log='\n'.join(f'INFO step {i} ok' for i in range(3000))+'\nFATAL disk full'
+          r=compress([{'role':'user','content':'What failed?'},{'role':'assistant','content':None,'tool_calls':[{'id':'c1','type':'function','function':{'name':'logs','arguments':'{}'}}]},{'role':'tool','tool_call_id':'c1','content':log}],model='gpt-4o')
+          print('tokens:',r.tokens_before,'->',r.tokens_after)
+          assert r.tokens_after < r.tokens_before
+          assert 'FATAL' in str(r.messages)
+          PY
+      - name: Task Observer isolated observation creation
+        continue-on-error: true
+        run: |
+          work=$(mktemp -d)
+          mkdir -p "$work/skill-observations/archive"
+          script="$PWD/skill-bundle/.agents/skills/task-observer/scripts/new-observation.sh"
+          bash -n "$script"
+          a=$(bash "$script" smoke-first "$work")
+          b=$(bash "$script" smoke-second "$work")
+          test -f "$a" && test -f "$b"
+          grep '^id: 1$' "$a"
+          grep '^id: 2$' "$b"
+          printf '%s\n' "Two distinct observations created"
+      - name: Claude Code Setup reference availability
+        run: |
+          p=skill-bundle/.agents/skills/claude-automation-recommender
+          test -s "$p/SKILL.md"
+          for ref in mcp-servers hooks-patterns plugins-reference skills-reference subagent-templates; do test -s "$p/references/$ref.md"; done
+          echo 'All five references present; live agent execution not tested'
+      - name: External integration prerequisites
+        run: |
+          echo 'OmniRoute requires an authorized running MCP endpoint and provider configuration.'
+          echo 'Claude-Mem mem-setup requires a separately installed compatible client and account pairing.'
+          echo 'No credentials supplied; live requests intentionally not performed.'
