@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import urllib.request
 import urllib.error
 
@@ -42,7 +43,13 @@ args = [str(codex), "-c", 'model_provider="omniroute"',
         "-c", 'model_providers.omniroute.env_key="OMNIROUTE_API_KEY"',
         "-c", 'model_providers.omniroute.wire_api="responses"',
         "-c", 'model_providers.omniroute.requires_openai_auth=false',
+        "-c", "model_providers.omniroute.request_max_retries=0",
+        "-c", "model_providers.omniroute.stream_max_retries=0",
+        "-c", "mcp_servers.aibot-memory.enabled=false",
+        "-c", "mcp_servers.aibot-headroom.enabled=false",
         "-m", model, "exec", "--sandbox", "read-only",
         "Reply only: CONNECTION_OK. Do not use tools."]
-result = subprocess.run(args, env=env, cwd=Path(__file__).resolve().parent.parent)
+print("Minimal routing test: project skills and both MCP servers excluded for this invocation only.", flush=True)
+with tempfile.TemporaryDirectory(prefix="aibot-route-") as work:
+    result = subprocess.run(args, env=env, cwd=work)
 sys.exit(result.returncode)
