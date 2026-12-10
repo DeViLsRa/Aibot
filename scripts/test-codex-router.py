@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One explicit Groq inference via local Codex. Never store or print the key."""
+"""One explicit free OpenRouter inference via local Codex. Never store or print the key."""
 import getpass
 import json
 import os
@@ -27,14 +27,17 @@ except urllib.error.HTTPError as exc:
 except (OSError, ValueError) as exc:
     sys.exit(f"PENDING: catalog {type(exc).__name__}")
 ids = [m["id"] for m in catalog.get("data", []) if isinstance(m.get("id"), str)]
-candidates = [m for m in ids if m.lower().split("/")[0] in ("groq", "gq") and m.lower().split("/")[-1] == "gpt-oss-120b"]
+# Use an explicitly zero-price OpenRouter route, never Auto or arbitrary combos.
+router_ids = {"openrouter/free", "openrouter/openrouter/free", "or/openrouter/free", "or/free"}
+candidates = [m for m in ids if m.lower() in router_ids]
 if not candidates:
-    print("PENDING: explicit Groq GPT-OSS 120B not present in key catalog")
-    print("Matching catalog IDs:", ", ".join(m for m in ids if "gpt-oss-120b" in m.lower()) or "none")
+    print("PENDING: free router is not visible to this API key.")
+    print("Enable OpenRouter's openrouter/free model on Codex-Free, not Auto.")
+    print("Other explicit free OpenRouter catalog IDs:", ", ".join(m for m in ids if m.lower().split("/")[0] in ("or", "openrouter") and m.lower().endswith(":free")) or "none")
     sys.exit(1)
 model = candidates[0]
 print("Selected:", model, flush=True)
-if input("Groq free quota confirmed? Type YES to run one inference: ").strip() != "YES":
+if input("Confirm free-only OpenRouter routing, no paid fallback or forced model. Type YES: ").strip() != "YES":
     sys.exit("No inference requested")
 env = dict(os.environ, OMNIROUTE_API_KEY=key, CODEX_HOME=str(root / "codex-home"))
 args = [str(codex), "-c", 'model_provider="omniroute"',
