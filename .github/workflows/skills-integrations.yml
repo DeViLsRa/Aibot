@@ -19,8 +19,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned OmniRoute runtime
-        run: npm install -g --ignore-scripts --include=optional omniroute@3.8.56
+      - name: Install published OmniRoute runtime
+        run: |
+          version=$(npm view omniroute version)
+          echo "Published runtime version: $version"
+          npm install -g --ignore-scripts --include=optional "omniroute@$version"
       - name: Start isolated server and check health
         run: |
           export HOME="$(mktemp -d)"
@@ -96,5 +99,5 @@ jobs:
           git init "$RUNNER_TEMP/official"
           git -C "$RUNNER_TEMP/official" fetch --depth 1 https://github.com/anthropics/claude-plugins-official.git 4e594c24ccc40b701c7e2966896132f353cb8503
           git -C "$RUNNER_TEMP/official" checkout --detach FETCH_HEAD
-          claude plugin validate "$RUNNER_TEMP/official/plugins/claude-code-setup"
-          echo 'PASS: CLI plugin validation; model-backed recommendation still requires an authenticated agent'
+          claude plugin validate "$RUNNER_TEMP/official/plugins/claude-code-setup/skills"
+          echo 'PASS: CLI skill-directory validation; model-backed recommendation still requires an authenticated agent'
