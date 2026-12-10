@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""One explicit Groq inference via local Codex. Never store or print the key."""
+import getpass
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import urllib.request
+import urllib.error
+
+root = Path(os.environ.get("AIBOT_RUNTIME_DIR", str(Path.home() / ".local/share/aibot-runtime")))
+codex = root / "codex-cli/node_modules/.bin/codex"
+if not codex.is_file():
+    sys.exit("PENDING: Codex CLI not found")
+key = getpass.getpass("OmniRoute API key: ").strip()
+if not key:
+    sys.exit("PENDING: empty key")
+try:
+    req = urllib.request.Request("http://127.0.0.1:20128/v1/models", headers={"Authorization": "Bearer " + key})
+    with urllib.request.urlopen(req, timeout=20) as response:
+        catalog = json.load(response)
+        print("PASS: model catalog HTTP", response.status, flush=True)
+except urllib.error.HTTPError as exc:
+    sys.exit(f"PENDING: catalog HTTP {exc.code}")
+except (OSError, ValueError) as exc:
+    sys.exit(f"PENDING: catalog {type(exc).__name__}")
+ids = [m["id"] for m in catalog.get("data", []) if isinstance(m.get("id"), str)]
+candidates = [m for m in ids if m.lower().split("/")[0] in ("groq", "gq") and m.lower().split("/")[-1] == "gpt-oss-120b"]
+if not candidates:
+    print("PENDING: explicit Groq GPT-OSS 120B not present in key catalog")
+    print("Matching catalog IDs:", ", ".join(m for m in ids if "gpt-oss-120b" in m.lower()) or "none")
+    sys.exit(1)
+model = candidates[0]
+print("Selected:", model, flush=True)
+if input("Groq free quota confirmed? Type YES to run one inference: ").strip() != "YES":
+    sys.exit("No inference requested")
+env = dict(os.environ, OMNIROUTE_API_KEY=key, CODEX_HOME=str(root / "codex-home"))
+args = [str(codex), "-c", 'model_provider="omniroute"',
+        "-c", 'model_providers.omniroute.name="OmniRoute"',
+        "-c", 'model_providers.omniroute.base_url="http://127.0.0.1:20128/v1"',
+        "-c", 'model_providers.omniroute.env_key="OMNIROUTE_API_KEY"',
+        "-c", 'model_providers.omniroute.wire_api="responses"',
+        "-c", 'model_providers.omniroute.requires_openai_auth=false',
+        "-m", model, "exec", "--sandbox", "read-only",
+        "Reply only: CONNECTION_OK. Do not use tools."]
+result = subprocess.run(args, env=env, cwd=Path(__file__).resolve().parent.parent)
+sys.exit(result.returncode)
