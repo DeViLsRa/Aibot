@@ -22,6 +22,6 @@
 - OmniRoute 3.8.55 fallback engine: [46/46 upstream tests](https://github.com/DeViLsRa/Aibot/actions/runs/48603641592), synthetic failures only.
 - Local Claude-Mem and Headroom: MCP initialize and tool listing passed, 19 and 3 tools respectively. Headroom synthetic offline test 20,031 to 95 tokens; not representative of every request.
 - Codex 0.175.0 through OmniRoute OpenRouter free: CONNECTION_OK on 2026-12-10. The test excluded MCP tools. Groq returned HTTP 413 (8,000 TPM, request 8,780 after reduction).
-- On-demand joint test [first run](https://github.com/DeViLsRa/Aibot/actions/runs/48623957137) failed in the test adapter because MCP SDK 2.x uses is_error instead of isError. Adapter corrected; retest required.
+- On-demand joint test [first run](https://github.com/DeViLsRa/Aibot/actions/runs/48623957137) failed in the test adapter because MCP SDK 2.x uses is_error instead of isError. Adapter corrected; [Retest passed](https://github.com/DeViLsRa/Aibot/actions/runs/48626335209): actual MCP compression 20,033 to 94 tokens, fatal marker retained, synthetic memory persisted in SQLite. Deterministic workflow only, not live Codex tool calls.
 - No verified live fallback across user accounts, automatic capture of all chats, native ChatGPT model routing, or global tool activation.
 - Keep historical code and diagnostics in Git history; personal conversation archives belong in private storage, not this public repository. No full export has been confirmed available.
