@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory(prefix="aibot-mcp-") as work:
     if result.returncode or seen != expected:
         # Only report recognized status codes, never raw outputs or private data.
         import re
-        status = sorted(set(re.findall(r"\\b(?:401|403|413|429|500|502|503|504)\\b", result.stderr + result.stdout)))
+        status = sorted(set(re.findall(r"\b(?:401|403|413|429|500|502|503|504)\b", result.stderr + result.stdout)))
         if status:
             print("HTTP/status hints:", ", ".join(status))
         sys.exit("PENDING: joint agent test not fully verified")
