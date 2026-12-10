@@ -51,5 +51,6 @@ args = [str(codex), "-c", 'model_provider="omniroute"',
         "Reply only: CONNECTION_OK. Do not use tools."]
 print("Minimal routing test: project skills and both MCP servers excluded for this invocation only.", flush=True)
 with tempfile.TemporaryDirectory(prefix="aibot-route-") as work:
+    subprocess.run(["git", "init", "-q", work], check=True)
     result = subprocess.run(args, env=env, cwd=work)
 sys.exit(result.returncode)
