@@ -7,5 +7,5 @@
     }
   },
   "postCreateCommand": "bash scripts/install-agent-skills.sh",
-  "postStartCommand": "bash scripts/resume-local-runtime.sh"
+  "postStartCommand": "if [ -x \"${AIBOT_RUNTIME_DIR:-$HOME/.local/share/aibot-runtime}/node_modules/.bin/omniroute\" ]; then bash scripts/resume-local-runtime.sh; else echo \"Optional Aibot runtime not installed; skipping startup\"; fi"
 }
