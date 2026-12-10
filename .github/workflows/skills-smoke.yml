@@ -52,7 +52,7 @@ jobs:
         continue-on-error: true
         run: |
           work=$(mktemp -d)
-          mkdir -p "$work/skill-observations/archive"
+          mkdir -p "$work/skill-observations/observation-log/archive"
           script="$PWD/skill-bundle/.agents/skills/task-observer/scripts/new-observation.sh"
           bash -n "$script"
           a=$(bash "$script" smoke-first "$work")
