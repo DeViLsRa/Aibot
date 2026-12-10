@@ -1,0 +1,31 @@
+name: Codespaces compatibility test
+on:
+  push:
+    branches: [skills-cloud-setup]
+    paths: ['.github/workflows/codespaces-compat.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - name: Verify matching environment
+        run: |
+          node -v
+          ldd --version | head -n 1
+      - name: Install runtime using repaired script
+        env:
+          AIBOT_RUNTIME_DIR: ${{ runner.temp }}/aibot-runtime
+        run: bash scripts/setup-cloud-runtime.sh
+      - name: Confirm native SQL grammar loads
+        run: |
+          cd "$RUNNER_TEMP/aibot-runtime/node_modules/claude-mem/plugin"
+          node -e 'require("@derekstride/tree-sitter-sql"); console.log("PASS: native SQL grammar loads")'
