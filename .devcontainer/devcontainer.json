@@ -1,5 +1,10 @@
 {
   "name": "Aibot Skills",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "22.23.5"
+    }
+  },
   "postCreateCommand": "bash scripts/install-agent-skills.sh"
 }
