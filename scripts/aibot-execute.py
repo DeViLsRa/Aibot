@@ -119,6 +119,9 @@ async def execute(obj):
         if not isinstance(result, dict) or "compressed" not in result:
             raise RuntimeError("unexpected Headroom result")
         return result
+    if op == "search_memory":
+        return await mcp_call("memory", "search", {"query": string(obj, "query", 500),
+            "project": string(obj, "project", 120), "limit": 5, "type": "observations"})
     if op == "save_memory":
         if os.environ.get("AIBOT_ALLOW_MEMORY_WRITE") != "YES":
             raise PermissionError("memory write not enabled")
