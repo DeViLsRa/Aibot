@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [skills-cloud-setup]
-    paths: ['.github/workflows/aibot-on-demand.yml', 'config/on-demand-check.json']
+    paths: ['.github/workflows/aibot-on-demand.yml', 'config/on-demand-check.json', 'scripts/aibot-execute.py']
 permissions:
   contents: read
 concurrency:
@@ -26,6 +26,9 @@ jobs:
       CLAUDE_MEM_WELCOME_HINT_ENABLED: 'false'
       CLAUDE_MEM_RUNTIME: 'worker'
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
@@ -111,4 +114,34 @@ jobs:
               print("PASS: both real MCP tools completed a single deterministic workflow", flush=True)
               print("No live model, user memory, API key or public listener used.", flush=True)
           asyncio.run(main())
+          PY
+          # Exercise the reusable executor with the same actual MCP runtimes.
+          export AIBOT_ALLOW_MEMORY_WRITE=YES
+          export AIBOT_FREE_ROUTE_CONFIRMED=NO
+          "$RUNNER_TEMP/headroom/bin/python" - "$GITHUB_WORKSPACE/scripts/aibot-execute.py" <<'PY'
+          import json, subprocess, sys, uuid, os, pathlib, sqlite3
+          def call(data, allow=False):
+              p = subprocess.run([sys.executable, sys.argv[1]], input=json.dumps(data), text=True, capture_output=True, timeout=100)
+              result = json.loads(p.stdout)
+              assert result["ok"] == (p.returncode == 0), "Inconsistent status"
+              assert result["ok"] == allow, "Unexpected operation result"
+              return result
+          marker = "AIBOT_ADAPTER_" + uuid.uuid4().hex
+          raw = "\n".join("INFO step %d ok" % i for i in range(3000)) + "\nFATAL " + marker
+          h = call({"operation":"compress","content":raw}, True)["result"]
+          assert h["compressed_tokens"] < h["original_tokens"] and marker in h["compressed"]
+          print("PASS: executor invokes real Headroom", h["original_tokens"], "->", h["compressed_tokens"])
+          call({"operation":"save_memory","title":"Synthetic adapter test","text":marker,"project":"aibot-ci-synthetic"}, True)
+          found = False
+          for db in pathlib.Path(os.environ["CLAUDE_MEM_DATA_DIR"]).rglob("*.db"):
+              with sqlite3.connect(db.as_uri()+"?mode=ro", uri=True) as conn:
+                  if conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='observations'").fetchone()[0]:
+                      found |= any(marker in str(row) for row in conn.execute("SELECT * FROM observations"))
+          assert found, "Adapter memory write not persisted"
+          print("PASS: executor invokes real Claude-Mem and persists synthetic note")
+          call({"operation":"search_memory","query":marker,"project":"aibot-ci-synthetic"}, True)
+          print("PASS: executor invokes scoped memory search (result relevance not asserted)")
+          assert call({"operation":"infer_free","prompt":"synthetic"})["error"] == "free-only route not confirmed"
+          assert call({"operation":"shell"})["error"] == "unsupported operation"
+          print("PASS: executor rejects unauthorized inference and arbitrary operation")
           PY
